@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b1d14">
+<title>Coffee Companion</title>
+<style>
+  :root {
+    --bg: #f6f1ea; --card: #fffdf9; --ink: #2b1d14; --muted: #7a6a5d; --line: #e6dccf;
+    --accent: #a0522d; --accent-ink: #fff; --good: #2f7d4f; --warn: #b5651d; --bad: #b23b3b;
+    --pressure: #2563eb; --flow: #3f8f3f; --weight: #8b5cf6; --temp: #e2552b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--ink); color: #f6efe6;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px 12px; display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; letter-spacing: .2px; }
+  header button { background: none; border: 0; color: inherit; font-size: 15px; padding: 6px 4px; }
+  .pill { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: #4a3628; color: #f6efe6; white-space: nowrap; }
+  .pill.ok { background: #2f5d3f; } .pill.off { background: #6b2f2f; }
+  main { max-width: 640px; margin: 0 auto; padding: 14px 14px 90px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 22px 4px 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .grow { flex: 1; min-width: 0; }
+  .title { font-weight: 600; font-size: 16px; }
+  .sub { color: var(--muted); font-size: 13.5px; }
+  .tap { cursor: pointer; }
+  .tap:active { background: #f3ebe0; }
+  .chev { color: var(--muted); font-size: 20px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 11px;
+    padding: 12px 16px; font-size: 15.5px; font-weight: 600; background: var(--accent); color: var(--accent-ink); }
+  .btn.secondary { background: #efe5d8; color: var(--ink); }
+  .btn.ghost { background: none; color: var(--accent); padding: 8px 4px; }
+  .btn.block { width: 100%; }
+  .btn:disabled { opacity: .5; }
+  .fab { position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 18px); z-index: 6;
+    box-shadow: 0 6px 18px rgba(43,29,20,.3); border-radius: 99px; padding: 14px 20px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 2px 4px; }
+  input, select, textarea { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid var(--line);
+    border-radius: 10px; background: #fff; color: var(--ink); }
+  textarea { min-height: 70px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 9px 14px; font-size: 14.5px; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { background: #f7f0e6; border-radius: 10px; padding: 9px 10px; }
+  .stat b { display: block; font-size: 18px; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .note { border-left: 3px solid var(--warn); padding: 6px 10px; background: #fbf3e7; border-radius: 6px; margin: 6px 0; font-size: 14px; }
+  .note.good { border-color: var(--good); background: #eef6f0; }
+  .note.bad { border-color: var(--bad); background: #fbeeee; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  canvas { width: 100%; height: 240px; display: block; }
+  .empty { text-align: center; color: var(--muted); padding: 26px 10px; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 84px);
+    background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 20;
+    max-width: 90vw; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 14.5px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .badge { display: inline-block; white-space: nowrap; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #efe5d8; color: var(--ink); }
+  .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <button id="back" hidden aria-label="Back">‹ Back</button>
+  <h1 id="title">Coffee Companion</h1>
+  <span id="machine" class="pill">…</span>
+  <button id="gear" aria-label="Settings">⚙︎</button>
+</header>
+<main id="app"></main>
+
+<script src="core.js"></script>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const app = $('#app');
+let META = null;
+
+// ---------------------------------------------------------------- helpers
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg, ms = 3200) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), ms);
+}
+function when(ts) {
+  if (!ts) return '';
+  const d = new Date(ts * 1000);
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' +
+         d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+function setTitle(t, back) {
+  $('#title').textContent = t;
+  $('#back').hidden = !back;
+  document.querySelectorAll('.fab').forEach(f => f.remove());
+}
+function busy(btn, on, label) {
+  if (on) { btn.dataset.label = btn.innerHTML; btn.innerHTML = '<span class="spinner"></span>' + (label || ''); btn.disabled = true; }
+  else { btn.innerHTML = btn.dataset.label; btn.disabled = false; }
+}
+const TASTE_ICON = { sour: '🍋', bitter: '🔥', thin: '💧', heavy: '🧱', balanced: '✅' };
+
+// ------------------------------------------------------------- machine pill
+async function refreshMachine() {
+  const pill = $('#machine');
+  try {
+    const s = await api('status');
+    pill.className = 'pill ok';
+    pill.textContent = (s.scale ? '⚖︎ ' : '') + (s.profile || 'Online');
+  } catch { pill.className = 'pill off'; pill.textContent = 'Machine offline'; }
+}
+
+// ------------------------------------------------------------------ views
+async function viewHome() {
+  setTitle('Coffee Companion', false);
+  app.innerHTML = '<div class="empty">Loading…</div>';
+  const fab = document.createElement('button');
+  fab.className = 'btn fab'; fab.textContent = '+ New bag';
+  fab.onclick = () => location.hash = '#/new';
+  document.body.appendChild(fab);
+
+  const beans = await api('beans').catch(e => { toast(e.message); return []; });
+  let html = '<h2>Your beans</h2>';
+  if (!beans.length) html += '<div class="card empty">No beans yet. Tap <b>+ New bag</b> to log your first bag.</div>';
+  for (const b of beans) {
+    const r = b.recipe;
+    html += `<div class="card tap row" onclick="location.hash='#/bean/${b.id}'">
+      <div class="grow"><div class="title">${esc(b.name)}</div>
+      <div class="sub">${esc([b.origin, b.process, b.roast].filter(Boolean).join(' · '))}</div>
+      <div class="sub">${r.dose}g → ${r.yield}g · ${r.temp}°C · <span class="badge">${esc(b.family_title)}</span></div></div>
+      <div class="chev">›</div></div>`;
+  }
+  html += '<h2>Recent shots</h2><div id="shots"><div class="card empty">Loading shots…</div></div>';
+  html += '<div style="text-align:center"><button class="btn ghost" onclick="location.hash=\'#/beans/all\'">Finished bags</button></div>';
+  app.innerHTML = html;
+
+  try {
+    const shots = await api('shots?limit=15');
+    $('#shots').innerHTML = shots.length ? shots.map(shotRow).join('') : '<div class="card empty">No shots yet.</div>';
+  } catch (e) {
+    $('#shots').innerHTML = `<div class="card empty">Can't reach the machine right now.<br><span class="sub">${esc(e.message)}</span></div>`;
+  }
+}
+
+function shotRow(s) {
+  const taste = s.taste ? TASTE_ICON[s.taste] + ' ' : '';
+  return `<div class="card tap row" onclick="location.hash='#/shot/${s.id}'">
+    <div class="grow"><div class="title">${taste}${esc(s.bean ? s.bean.name : s.profile_name)}</div>
+    <div class="sub">#${s.id} · ${when(s.timestamp)} · ${s.duration ?? '–'}s${s.volume ? ' · ' + s.volume + 'g' : ''}</div></div>
+    ${s.bean && !s.taste ? '<span class="badge">Rate</span>' : ''}<div class="chev">›</div></div>`;
+}
+
+async function viewFinished() {
+  setTitle('All bags', true);
+  const beans = await api('beans?all=1');
+  app.innerHTML = '<h2>All bags</h2>' + (beans.map(b => `<div class="card tap row" onclick="location.hash='#/bean/${b.id}'">
+    <div class="grow"><div class="title">${esc(b.name)}</div><div class="sub">${b.active ? 'In use' : 'Finished'} · ${esc(b.family_title)} · ${b.recipe.temp}°C, 1:${b.recipe.ratio}</div></div><div class="chev">›</div></div>`).join('') || '<div class="card empty">Nothing yet.</div>');
+}
+
+function beanForm(b = {}) {
+  const opt = (list, v) => list.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
+  const fam = Object.entries(META.families).map(([k, f]) => `<option value="${k}" ${k === b.family && b.family_reason === 'Chosen manually' ? 'selected' : ''}>${f.title}</option>`).join('');
+  return `
+    <label>Name *</label><input id="f-name" value="${esc(b.name)}" placeholder="e.g. Kenya Gichathaini">
+    <div class="grid2">
+      <div><label>Roaster</label><input id="f-roaster" value="${esc(b.roaster)}"></div>
+      <div><label>Origin</label><input id="f-origin" value="${esc(b.origin)}" placeholder="Country"></div>
+      <div><label>Process</label><select id="f-process"><option value="">–</option>${opt(META.processes, b.process)}</select></div>
+      <div><label>Roast</label><select id="f-roast"><option value="">–</option>${opt(META.roasts, b.roast)}</select></div>
+      <div><label>Roast date</label><input id="f-roast_date" type="date" value="${esc(b.roast_date)}"></div>
+      <div><label>Dose (g)</label><input id="f-dose" type="number" step="0.5" value="${esc(b.dose ?? 18)}"></div>
+      <div><label>Region</label><input id="f-region" value="${esc(b.region)}"></div>
+      <div><label>Varietal</label><input id="f-varietal" value="${esc(b.varietal)}"></div>
+    </div>
+    <label>Tasting notes (from the bag)</label><input id="f-tasting_notes" value="${esc(b.tasting_notes)}">
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="f-decaf" type="checkbox" style="width:auto" ${b.decaf ? 'checked' : ''}> Decaf</label>
+    <label>Profile family</label><select id="f-family"><option value="">Auto (from roast & process)${b.family && b.family_reason !== 'Chosen manually' && META.families[b.family] ? ': ' + META.families[b.family].title : ''}</option>${fam}</select>`;
+}
+function readForm() {
+  const v = id => $('#f-' + id).value.trim();
+  const out = { name: v('name'), roaster: v('roaster'), origin: v('origin'), process: v('process'),
+    roast: v('roast'), roast_date: v('roast_date'), dose: parseFloat(v('dose')) || 18, region: v('region'),
+    varietal: v('varietal'), tasting_notes: v('tasting_notes'), decaf: $('#f-decaf').checked };
+  if (v('family')) out.family = v('family');
+  return out;
+}
+function fillForm(d) {
+  for (const [k, val] of Object.entries(d)) {
+    const el = $('#f-' + k); if (!el) continue;
+    if (el.type === 'checkbox') el.checked = !!val; else el.value = val;
+  }
+}
+
+async function viewNew() {
+  setTitle('New bag', true);
+  app.innerHTML = `
+    <div class="card">
+      <div class="title">📷 Scan the bag label</div>
+      <div class="sub">Take a photo of the label and the details below fill in automatically.</div>
+      <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+      <button class="btn secondary block" id="scan" style="margin-top:10px">Take photo</button>
+    </div>
+    <div class="card">${beanForm()}</div>
+    <button class="btn block" id="save">Create profile & load it on the machine</button>`;
+  $('#scan').onclick = () => $('#photo').click();
+  $('#photo').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    const btn = $('#scan'); busy(btn, true, ' Reading label…');
+    try {
+      const { data, type } = await shrinkImage(file);
+      const fields = await api('label', { method: 'POST', body: { image: data, media_type: type } });
+      fillForm(fields); toast('Label read. Check the details, then create.');
+    } catch (err) { toast(err.message, 5000); }
+    busy(btn, false);
+  };
+  $('#save').onclick = async () => {
+    const btn = $('#save'); const data = readForm();
+    if (!data.name) return toast('Give the bean a name');
+    busy(btn, true, ' Creating…');
+    try {
+      const res = await api('beans', { method: 'POST', body: data });
+      if (res.warning) toast(res.warning, 6000); else toast('Profile loaded on the machine ☕');
+      refreshMachine();
+      location.hash = '#/bean/' + res.bean.id;
+    } catch (err) { toast(err.message, 5000); busy(btn, false); }
+  };
+}
+
+function shrinkImage(file, max = 1568) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      resolve({ data: c.toDataURL('image/jpeg', 0.85).split(',')[1], type: 'image/jpeg' });
+    };
+    img.onerror = () => reject(new Error('Could not open that photo'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+async function viewBean(id) {
+  setTitle('Bean', true);
+  app.innerHTML = '<div class="empty">Loading…</div>';
+  const b = await api('beans/' + id);
+  const r = b.recipe;
+  setTitle(b.name, true);
+  const off = [];
+  if (b.temp_offset) off.push((b.temp_offset > 0 ? '+' : '') + b.temp_offset + '°C');
+  if (b.ratio_offset) off.push((b.ratio_offset > 0 ? '+' : '') + b.ratio_offset + ' ratio');
+  app.innerHTML = `
+    <div class="card">
+      <div class="title">${esc(b.name)}</div>
+      <div class="sub">${esc([b.roaster, b.origin, b.region].filter(Boolean).join(' · '))}</div>
+      <div class="sub">${esc([b.process, b.roast, b.decaf ? 'decaf' : ''].filter(Boolean).join(' · '))}${b.rest_days != null ? ' · roasted ' + b.rest_days + ' days ago' : ''}</div>
+      ${b.tasting_notes ? `<div class="sub" style="margin-top:4px">“${esc(b.tasting_notes)}”</div>` : ''}
+    </div>
+    <h2>Recipe</h2>
+    <div class="card">
+      <div class="stats">
+        <div class="stat"><b>${r.dose}g → ${r.yield}g</b><span>1:${r.ratio}</span></div>
+        <div class="stat"><b>${r.temp}°C</b><span>setpoint</span></div>
+        <div class="stat"><b>${r.peak} bar</b><span>peak → ${r.end}</span></div>
+      </div>
+      <p class="sub" style="margin:10px 0 0"><span class="badge">${esc(b.family_title)}</span> ${esc(b.family_why)}
+      ${b.family_reason ? '<br>Picked because: ' + esc(b.family_reason) + '.' : ''}
+      ${off.length ? '<br>Tuned from your ratings: ' + off.join(', ') + '.' : ''}</p>
+      ${r.notes.map(n => `<div class="note">${esc(n)}</div>`).join('')}
+      ${b.active ? `<button class="btn block" id="use" style="margin-top:12px">Load on machine</button>`
+                 : `<button class="btn block" id="use" style="margin-top:12px">Reopen this bag</button>`}
+    </div>
+    <h2>Tuning history</h2>
+    <div class="card">${b.adjustments.length ? b.adjustments.map(a =>
+      `<div class="row" style="margin:4px 0"><div>${TASTE_ICON[a.taste] || ''}</div><div class="grow"><div>${esc(a.change_text)}</div>
+       <div class="sub">Shot #${a.shot_id} · ${esc(a.created_at.replace('T', ' ').slice(0, 16))}</div></div></div>`).join('')
+      : '<div class="sub">No ratings yet. Rate shots from the home screen and the recipe tunes itself.</div>'}</div>
+    <h2>Edit</h2>
+    <div class="card">${beanForm(b)}
+      <button class="btn block" id="saveb" style="margin-top:14px">Save changes</button></div>
+    ${b.active ? `<button class="btn secondary block" id="finish">Bag finished</button>` : ''}`;
+  $('#use').onclick = async () => {
+    const btn = $('#use'); busy(btn, true, ' Loading…');
+    try { await api(`beans/${id}/use`, { method: 'POST' }); toast('Loaded on the machine ☕'); refreshMachine(); viewBean(id); }
+    catch (e) { toast(e.message, 5000); busy(btn, false); }
+  };
+  $('#saveb').onclick = async () => {
+    const btn = $('#saveb'); busy(btn, true, ' Saving…');
+    try {
+      const data = readForm(); if (!data.family) data.family = null;
+      const res = await api('beans/' + id, { method: 'PUT', body: data });
+      toast(res.warning || 'Saved and machine updated'); viewBean(id);
+    } catch (e) { toast(e.message, 5000); busy(btn, false); }
+  };
+  const fin = $('#finish');
+  if (fin) fin.onclick = async () => {
+    const rm = confirm('Mark this bag as finished?\n\nOK also removes its profile from the machine. Cancel keeps everything.');
+    if (!rm) return;
+    await api(`beans/${id}/finish`, { method: 'POST', body: { remove_from_machine: true } });
+    toast('Bag finished'); location.hash = '#/';
+  };
+}
+
+async function viewShot(id) {
+  setTitle('Shot #' + id, true);
+  app.innerHTML = '<div class="empty">Loading shot…</div>';
+  const s = await api('shots/' + id);
+  const st = s.stats;
+  const beans = s.bean ? null : await api('beans');
+  app.innerHTML = `
+    <div class="card">
+      <div class="title">${esc(s.bean ? s.bean.name : s.profile_name)}</div>
+      <div class="sub">#${s.id} · ${when(s.timestamp)} · profile: ${esc(s.profile_name)}</div>
+      <div class="stats" style="margin-top:10px">
+        <div class="stat"><b>${st.yield ?? '–'}g</b><span>yield${s.bean ? ' (target ' + s.bean.recipe.yield + ')' : ''}</span></div>
+        <div class="stat"><b>${st.duration ?? '–'}s</b><span>total time</span></div>
+        <div class="stat"><b>${st.first_drip ?? '–'}s</b><span>first drops</span></div>
+        <div class="stat"><b>${st.peak_pressure ?? '–'}</b><span>peak bar</span></div>
+        <div class="stat"><b>${st.avg_brew_temp ?? '–'}°</b><span>avg brew temp</span></div>
+        <div class="stat"><b>${st.min_temp ?? '–'}°</b><span>lowest temp</span></div>
+      </div>
+    </div>
+    <div class="card"><canvas id="chart"></canvas>
+      <div class="legend"><span><i style="background:var(--pressure)"></i>Pressure (bar)</span><span><i style="background:var(--flow)"></i>Flow (ml/s)</span>
+      <span><i style="background:var(--weight)"></i>Weight (g, right)</span><span><i style="background:var(--temp)"></i>Temp (°C, top band)</span></div></div>
+    ${s.hints.map(h => `<div class="note">${esc(h)}</div>`).join('')}
+    <h2>How did it taste?</h2>
+    <div class="card">
+      ${s.bean ? '' : `<div class="sub" style="margin-bottom:8px">This shot used a profile that isn't linked to a bean, so rating it won't tune anything. Pick a bean to tune:</div>
+        <select id="beanpick"><option value="">Don't tune anything</option>${beans.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select><div style="height:10px"></div>`}
+      <div class="chips" id="tastes">${Object.entries(META.tastes).map(([k, v]) =>
+        `<button class="chip ${s.rating && s.rating.taste === k ? 'on' : ''}" data-k="${k}">${TASTE_ICON[k]} ${v}</button>`).join('')}</div>
+      <label>Note (optional)</label><input id="note" value="${esc(s.rating ? s.rating.note : '')}" placeholder="e.g. juicy, a bit thin">
+      <button class="btn block" id="rate" style="margin-top:12px">${s.rating ? 'Update rating' : 'Save rating'}</button>
+      ${s.adjustment ? `<div class="note good">This shot changed the recipe: ${esc(s.adjustment.change_text)}</div>` : ''}
+      <div id="result"></div>
+    </div>`;
+  drawChart($('#chart'), s);
+  let pick = s.rating ? s.rating.taste : null;
+  document.querySelectorAll('#tastes .chip').forEach(c => c.onclick = () => {
+    pick = c.dataset.k; document.querySelectorAll('#tastes .chip').forEach(x => x.classList.toggle('on', x === c));
+  });
+  $('#rate').onclick = async () => {
+    if (!pick) return toast('Pick how it tasted');
+    const btn = $('#rate'); busy(btn, true, ' Saving…');
+    const bean_id = s.bean ? s.bean.id : (parseInt(($('#beanpick') || {}).value) || null);
+    try {
+      const r = await api(`shots/${id}/rate`, { method: 'POST', body: { taste: pick, note: $('#note').value, bean_id } });
+      let html = '';
+      if (r.change) html += `<div class="note good">${esc(r.change)}${r.recipe ? `<br>New recipe: ${r.recipe.dose}g → ${r.recipe.yield}g at ${r.recipe.temp}°C, already on the machine.` : ''}</div>`;
+      if (r.warning) html += `<div class="note bad">${esc(r.warning)}</div>`;
+      $('#result').innerHTML = html || '<div class="note good">Rating saved.</div>';
+    } catch (e) { toast(e.message, 5000); }
+    busy(btn, false);
+  };
+}
+
+// ------------------------------------------------------------------ chart
+function drawChart(canvas, shot) {
+  const S = shot.samples; if (!S.length) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const g = canvas.getContext('2d'); g.scale(dpr, dpr);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const pad = { l: 28, r: 32, t: 8, b: 20 };
+  const tMax = S[S.length - 1].t || 1;
+  const tempBand = 46;                       // temp drawn in its own band at the top
+  const top = pad.t + tempBand + 6, bottom = H - pad.b;
+  const x = t => pad.l + (t / tMax) * (W - pad.l - pad.r);
+  const yP = v => bottom - (v / 12) * (bottom - top);          // pressure & flow 0..12
+  const wMax = Math.max(40, ...S.map(s => s.weight || 0)) * 1.05;
+  const yW = v => bottom - (v / wMax) * (bottom - top);
+  const temps = S.map(s => s.temp).filter(v => v != null);
+  const tLo = Math.min(...temps, 86) - 0.5, tHi = Math.max(...temps, 96) + 0.5;
+  const yT = v => pad.t + tempBand - ((v - tLo) / (tHi - tLo)) * tempBand;
+
+  g.font = '10px -apple-system, sans-serif'; g.fillStyle = '#9a8b7e'; g.strokeStyle = '#eee4d8'; g.lineWidth = 1;
+  for (let p = 0; p < 12; p += 3) { g.beginPath(); g.moveTo(pad.l, yP(p)); g.lineTo(W - pad.r, yP(p)); g.stroke(); g.fillText(p, 6, yP(p) + 3); }
+  for (let w = 0; w <= wMax; w += 10) g.fillText(w + 'g', W - pad.r + 4, yW(w) + 3);
+  for (let t = 0; t <= tMax; t += 5) g.fillText(t + 's', x(t) - 6, H - 5);
+  g.fillText(Math.round(tHi) + '°', 2, pad.t + 9); g.fillText(Math.round(tLo) + '°', 2, pad.t + tempBand);
+  g.strokeStyle = '#d8ccbd'; g.setLineDash([3, 3]);
+  for (const ph of shot.phases || []) {
+    if (ph.t == null) continue;
+    g.beginPath(); g.moveTo(x(ph.t), pad.t); g.lineTo(x(ph.t), bottom); g.stroke();
+    g.save(); g.fillStyle = '#7a6a5d'; g.fillText(ph.name, x(ph.t) + 3, top + 10); g.restore();
+  }
+  g.setLineDash([]);
+  const line = (key, y, color, width = 2, dash) => {
+    g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash || []); g.beginPath(); let started = false;
+    for (const s of S) { if (s[key] == null) continue; const px = x(s.t), py = y(s[key]);
+      if (!started) { g.moveTo(px, py); started = true; } else g.lineTo(px, py); }
+    g.stroke(); g.setLineDash([]);
+  };
+  line('target_temp', yT, css('--temp'), 1, [4, 3]);
+  line('temp', yT, css('--temp'));
+  line('target_pressure', yP, css('--pressure'), 1, [4, 3]);
+  line('pressure', yP, css('--pressure'));
+  line('pump_flow', yP, css('--flow'));
+  line('weight', yW, css('--weight'));
+}
+
+// ---------------------------------------------------------------- settings
+async function viewSettings() {
+  setTitle('Settings', true);
+  const s = await api('settings');
+  app.innerHTML = `<div class="card">
+    <label>GaggiMate address (if gaggimate.local doesn't connect, use its IP, e.g. 192.168.1.50)</label><input id="s-host" value="${esc(s.gaggimate_host)}">
+    <label>Default dose (g)</label><input id="s-dose" type="number" step="0.5" value="${esc(s.default_dose)}">
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="s-auto" type="checkbox" style="width:auto" ${s.auto_adjust ? 'checked' : ''}> Tune the recipe automatically when I rate a shot</label>
+    <label>Anthropic API key (for reading bag labels) ${s.anthropic_api_key ? '<span class="badge">saved</span>' : ''}</label>
+    <input id="s-key" type="password" placeholder="${s.anthropic_api_key ? 'Leave blank to keep the saved key' : 'sk-ant-…'}">
+    <label>Label model</label><input id="s-model" value="${esc(s.anthropic_model)}">
+    <button class="btn block" id="s-save" style="margin-top:14px">Save</button></div>
+    <h2>Profile families</h2>
+    ${Object.values(META.families).map(f => `<div class="card"><div class="title">${esc(f.title)}</div>
+      <div class="sub">${f.temp}°C · 1:${f.ratio} · ${f.soak}s soak · ${f.peak}→${f.end} bar</div><div class="sub">${esc(f.why)}</div></div>`).join('')}`;
+  $('#s-save').onclick = async () => {
+    const body = { gaggimate_host: $('#s-host').value.trim(), default_dose: parseFloat($('#s-dose').value) || 18,
+      auto_adjust: $('#s-auto').checked, anthropic_model: $('#s-model').value.trim() };
+    if ($('#s-key').value.trim()) body.anthropic_api_key = $('#s-key').value.trim();
+    await api('settings', { method: 'POST', body }); toast('Saved'); refreshMachine();
+  };
+}
+
+// ------------------------------------------------------------------ router
+async function route() {
+  const h = location.hash || '#/';
+  window.scrollTo(0, 0);
+  try {
+    if (!META) META = await api('meta');
+    let m;
+    if (h === '#/new') return await viewNew();
+    if (h === '#/settings') return await viewSettings();
+    if (h === '#/beans/all') return await viewFinished();
+    if ((m = h.match(/^#\/bean\/(\d+)/))) return await viewBean(m[1]);
+    if ((m = h.match(/^#\/shot\/(\d+)/))) return await viewShot(m[1]);
+    return await viewHome();
+  } catch (e) { app.innerHTML = `<div class="card empty">Something went wrong.<br><span class="sub">${esc(e.message)}</span></div>`; }
+}
+$('#back').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
+$('#gear').onclick = () => location.hash = '#/settings';
+window.addEventListener('hashchange', route);
+route(); refreshMachine(); setInterval(refreshMachine, 30000);
+</script>
+</body>
+</html>
