@@ -50,17 +50,17 @@
   const ROASTS = ['light', 'medium-light', 'medium', 'medium-dark', 'dark'];
   const PROCESSES = ['washed', 'natural', 'honey', 'anaerobic', 'wet-hulled', 'other'];
   const FAMILIES = {
-    'light-washed': { title: 'Light, washed', temp: 97, ratio: 2.3, soak: 7, peak: 9.0, end: 6.0,
+    'light-washed': { title: 'Light, washed', temp: 97, ratio: 2.3, soak: 6, peak: 9.0, end: 6.0,
       why: 'Dense, bright beans: hotter, longer soak and a longer ratio to get past sourness.' },
-    'light-fruity': { title: 'Light, natural / honey / anaerobic', temp: 95, ratio: 2.2, soak: 5, peak: 8.5, end: 5.5,
+    'light-fruity': { title: 'Light, natural / honey / anaerobic', temp: 95, ratio: 2.2, soak: 4, peak: 8.5, end: 5.5,
       why: "Fruit-forward beans: a touch cooler and gentler so they don't turn boozy or harsh." },
-    'medium': { title: 'Medium', temp: 95, ratio: 2.1, soak: 5, peak: 9.0, end: 6.0,
+    'medium': { title: 'Medium', temp: 95, ratio: 2.1, soak: 4, peak: 9.0, end: 6.0,
       why: 'The all-rounder, close to the Universal profile.' },
-    'medium-dark': { title: 'Medium-dark', temp: 93, ratio: 2.0, soak: 4, peak: 8.5, end: 6.0,
+    'medium-dark': { title: 'Medium-dark', temp: 93, ratio: 2.0, soak: 3, peak: 8.5, end: 6.0,
       why: 'Soluble beans: cooler and a shorter ratio to keep bitterness down.' },
-    'dark': { title: 'Dark', temp: 90, ratio: 1.8, soak: 3, peak: 8.0, end: 5.0,
+    'dark': { title: 'Dark', temp: 90, ratio: 1.8, soak: 2, peak: 8.0, end: 5.0,
       why: 'Very soluble beans: cool, low pressure and short to avoid ashy bitterness.' },
-    'decaf': { title: 'Decaf', temp: 93, ratio: 2.0, soak: 5, peak: 8.5, end: 6.0,
+    'decaf': { title: 'Decaf', temp: 93, ratio: 2.0, soak: 4, peak: 8.5, end: 6.0,
       why: 'Decaf extracts fast and fragile: moderate temperature and pressure.' },
   };
   const TASTES = { sour: 'Sour / sharp', bitter: 'Bitter / dry', thin: 'Thin / watery',
@@ -109,7 +109,7 @@
       label: ('Bean: ' + b.name).slice(0, 40), type: 'pro', utility: false, temperature: t,
       description: `[Coffee Companion] ${b.name}. ${r.dose}g in, ${r.yield}g out, ${t} C. Family: ${FAMILIES[b.family].title}.`,
       phases: [
-        phase('Fill', 'preinfusion', 10, t, { target: 'flow', pressure: 3, flow: 6 }, [{ type: 'pressure', operator: 'gte', value: 1.5 }]),
+        phase('Fill', 'preinfusion', 8, t, { target: 'pressure', pressure: 3, flow: 8 }, [{ type: 'pressure', operator: 'gte', value: 2.5 }]),
         phase('Soak', 'preinfusion', r.soak, t, { target: 'pressure', pressure: 3, flow: 0 }, [{ type: 'volumetric', operator: 'gte', value: 5 }], ['ease-out', 1]),
         phase('Ramp', 'brew', 4, t, { target: 'pressure', pressure: r.peak, flow: 4.5 }, [{ type: 'pressure', operator: 'gte', value: r.peak - 0.5 }, w], ['linear', 3]),
         phase('Peak', 'brew', 6, t, { target: 'pressure', pressure: r.peak, flow: 4.5 }, [w]),
