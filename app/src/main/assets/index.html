@@ -147,11 +147,24 @@ async function viewHome() {
   }
 }
 
+const MICROS = ['A','B','C','D','E','F','G','H','I'];
+function grindText(m, u) { return m ? (m + (u || '')) : ''; }
+function grindPicker(prefix, macro, micro) {
+  const mac = '<option value="">–</option>' + Array.from({length: 31}, (_, i) => i + 1).map(n => `<option ${+macro === n ? 'selected' : ''}>${n}</option>`).join('');
+  const mic = '<option value="">–</option>' + MICROS.map(c => `<option ${micro === c ? 'selected' : ''}>${c}</option>`).join('');
+  return `<div class="grid2"><div><label>Macro (1–31)</label><select id="${prefix}-grind_macro">${mac}</select></div>
+    <div><label>Micro (A–I)</label><select id="${prefix}-grind_micro">${mic}</select></div></div>`;
+}
+function readGrind(prefix) {
+  const m = parseInt($('#' + prefix + '-grind_macro').value) || null, u = $('#' + prefix + '-grind_micro').value || null;
+  return { grind_macro: m, grind_micro: u };
+}
+
 function shotRow(s) {
   const taste = s.taste ? TASTE_ICON[s.taste] + ' ' : '';
   return `<div class="card tap row" onclick="location.hash='#/shot/${s.id}'">
     <div class="grow"><div class="title">${taste}${esc(s.bean ? s.bean.name : s.profile_name)}</div>
-    <div class="sub">#${s.id} · ${when(s.timestamp)} · ${s.duration ?? '–'}s${s.volume ? ' · ' + s.volume + 'g' : ''}</div></div>
+    <div class="sub">#${s.id} · ${when(s.timestamp)} · ${s.duration ?? '–'}s${s.volume ? ' · ' + s.volume + 'g' : ''}${s.grind ? ' · ⚙ ' + esc(s.grind) : ''}</div></div>
     ${s.bean && !s.taste ? '<span class="badge">Rate</span>' : ''}<div class="chev">›</div></div>`;
 }
 
@@ -177,6 +190,8 @@ function beanForm(b = {}) {
       <div><label>Region</label><input id="f-region" value="${esc(b.region)}"></div>
       <div><label>Varietal</label><input id="f-varietal" value="${esc(b.varietal)}"></div>
     </div>
+    <label style="margin-top:16px;color:var(--ink);font-weight:600">Grind on the Sette 270</label>
+    ${grindPicker('f', b.grind_macro, b.grind_micro)}
     <label>Tasting notes (from the bag)</label><input id="f-tasting_notes" value="${esc(b.tasting_notes)}">
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="f-decaf" type="checkbox" style="width:auto" ${b.decaf ? 'checked' : ''}> Decaf</label>
     <label>Profile family</label><select id="f-family"><option value="">Auto (from roast & process)${b.family && b.family_reason !== 'Chosen manually' && META.families[b.family] ? ': ' + META.families[b.family].title : ''}</option>${fam}</select>`;
@@ -185,7 +200,7 @@ function readForm() {
   const v = id => $('#f-' + id).value.trim();
   const out = { name: v('name'), roaster: v('roaster'), origin: v('origin'), process: v('process'),
     roast: v('roast'), roast_date: v('roast_date'), dose: parseFloat(v('dose')) || 18, region: v('region'),
-    varietal: v('varietal'), tasting_notes: v('tasting_notes'), decaf: $('#f-decaf').checked };
+    varietal: v('varietal'), tasting_notes: v('tasting_notes'), decaf: $('#f-decaf').checked, ...readGrind('f') };
   if (v('family')) out.family = v('family');
   return out;
 }
@@ -269,6 +284,7 @@ async function viewBean(id) {
         <div class="stat"><b>${r.temp}°C</b><span>setpoint</span></div>
         <div class="stat"><b>${r.peak} bar</b><span>peak → ${r.end}</span></div>
       </div>
+      <div class="stat" style="margin-top:8px"><b>⚙ ${b.grind_macro ? esc(grindText(b.grind_macro, b.grind_micro)) : '–'}</b><span>current grind on the Sette 270${b.grind_macro ? '' : ' (set it below, or from a shot)'}</span></div>
       <p class="sub" style="margin:10px 0 0"><span class="badge">${esc(b.family_title)}</span> ${esc(b.family_why)}
       ${b.family_reason ? '<br>Picked because: ' + esc(b.family_reason) + '.' : ''}
       ${off.length ? '<br>Tuned from your ratings: ' + off.join(', ') + '.' : ''}</p>
@@ -276,6 +292,11 @@ async function viewBean(id) {
       ${b.active ? `<button class="btn block" id="use" style="margin-top:12px">Load on machine</button>`
                  : `<button class="btn block" id="use" style="margin-top:12px">Reopen this bag</button>`}
     </div>
+    <h2>Grind log</h2>
+    <div class="card">${b.grind_log.length ? b.grind_log.map(g =>
+      `<div class="row tap" style="margin:4px 0" onclick="location.hash='#/shot/${g.shot_id}'"><div><b>⚙ ${esc(grindText(g.macro, g.micro))}</b></div>
+       <div class="grow sub">Shot #${g.shot_id} · ${g.duration ?? '–'}s · ${g.yield ?? '–'}g${g.taste ? ' · ' + TASTE_ICON[g.taste] : ''}</div></div>`).join('')
+      : '<div class="sub">Log the grind on each shot page and it shows up here.</div>'}</div>
     <h2>Tuning history</h2>
     <div class="card">${b.adjustments.length ? b.adjustments.map(a =>
       `<div class="row" style="margin:4px 0"><div>${TASTE_ICON[a.taste] || ''}</div><div class="grow"><div>${esc(a.change_text)}</div>
@@ -330,6 +351,12 @@ async function viewShot(id) {
       <div class="legend"><span><i style="background:var(--pressure)"></i>Pressure (bar)</span><span><i style="background:var(--flow)"></i>Flow (ml/s)</span>
       <span><i style="background:var(--weight)"></i>Weight (g, right)</span><span><i style="background:var(--temp)"></i>Temp (°C, top band)</span></div></div>
     ${s.hints.map(h => `<div class="note">${esc(h)}</div>`).join('')}
+    <h2>Grind used</h2>
+    <div class="card">
+      ${grindPicker('g', s.grind ? s.grind.macro : (s.bean ? s.bean.grind_macro : null), s.grind ? s.grind.micro : (s.bean ? s.bean.grind_micro : null))}
+      <div class="sub" style="margin-top:8px">${s.grind ? 'Logged for this shot.' : (s.bean && s.bean.grind_macro ? "Pre-filled with this bean's current grind. Change it if you adjusted the grinder." : 'Set what the grinder was on for this shot.')}</div>
+      <button class="btn secondary block" id="savegrind" style="margin-top:10px">${s.grind ? 'Update grind' : 'Save grind'}</button>
+    </div>
     <h2>How did it taste?</h2>
     <div class="card">
       ${s.bean ? '' : `<div class="sub" style="margin-bottom:8px">This shot used a profile that isn't linked to a bean, so rating it won't tune anything. Pick a bean to tune:</div>
@@ -342,6 +369,15 @@ async function viewShot(id) {
       <div id="result"></div>
     </div>`;
   drawChart($('#chart'), s);
+  const saveGrind = async (quiet) => {
+    const g = readGrind('g'); if (!g.grind_macro) { if (!quiet) toast('Pick the macro setting'); return false; }
+    const bean_id = s.bean ? s.bean.id : (parseInt(($('#beanpick') || {}).value) || null);
+    await api(`shots/${id}/grind`, { method: 'POST', body: { macro: g.grind_macro, micro: g.grind_micro, bean_id,
+      duration: st.duration, yield: st.yield } });
+    if (!quiet) toast('Grind ' + grindText(g.grind_macro, g.grind_micro) + ' saved' + (bean_id ? " as this bean's grind" : ''));
+    return true;
+  };
+  $('#savegrind').onclick = async () => { try { await saveGrind(false); } catch (e) { toast(e.message, 5000); } };
   let pick = s.rating ? s.rating.taste : null;
   document.querySelectorAll('#tastes .chip').forEach(c => c.onclick = () => {
     pick = c.dataset.k; document.querySelectorAll('#tastes .chip').forEach(x => x.classList.toggle('on', x === c));
@@ -351,6 +387,7 @@ async function viewShot(id) {
     const btn = $('#rate'); busy(btn, true, ' Saving…');
     const bean_id = s.bean ? s.bean.id : (parseInt(($('#beanpick') || {}).value) || null);
     try {
+      if ($('#g-grind_macro').value) await saveGrind(true);
       const r = await api(`shots/${id}/rate`, { method: 'POST', body: { taste: pick, note: $('#note').value, bean_id } });
       let html = '';
       if (r.change) html += `<div class="note good">${esc(r.change)}${r.recipe ? `<br>New recipe: ${r.recipe.dose}g → ${r.recipe.yield}g at ${r.recipe.temp}°C, already on the machine.` : ''}</div>`;

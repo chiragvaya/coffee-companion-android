@@ -39,6 +39,7 @@
     DB.beans = DB.beans || [];
     DB.ratings = DB.ratings || {};
     DB.adjustments = DB.adjustments || [];
+    DB.grinds = DB.grinds || {};
     DB.nextBeanId = DB.nextBeanId || 1;
     DB.nextAdjId = DB.nextAdjId || 1;
     return DB;
@@ -141,8 +142,8 @@
   }
   function grindHint(d) {
     if (d == null) return null;
-    if (d < 25) return `Shot ran fast (${Math.round(d)}s): grind a step finer.`;
-    if (d > 40) return `Shot ran slow (${Math.round(d)}s): grind a step coarser.`;
+    if (d < 25) return `Shot ran fast (${Math.round(d)}s): grind a little finer, a letter or two on the micro ring first.`;
+    if (d > 40) return `Shot ran slow (${Math.round(d)}s): grind a little coarser, a letter or two on the micro ring first.`;
     return `Shot time looks right (${Math.round(d)}s).`;
   }
 
@@ -248,7 +249,7 @@
   }
 
   // ------------------------------------------------------------- bean logic
-  const BEAN_FIELDS = ['name', 'roaster', 'origin', 'region', 'process', 'roast', 'roast_date', 'decaf', 'varietal', 'altitude', 'tasting_notes', 'dose'];
+  const BEAN_FIELDS = ['name', 'roaster', 'origin', 'region', 'process', 'roast', 'roast_date', 'decaf', 'varietal', 'altitude', 'tasting_notes', 'dose', 'grind_macro', 'grind_micro'];
   function beanView(b) {
     if (!b) return null;
     const f = FAMILIES[b.family] || {};
@@ -305,6 +306,7 @@
       const b = db.beans.find(x => x.machine_profile_id && x.machine_profile_id === s.profile_id);
       s.bean = b ? { id: b.id, name: b.name } : null;
       s.taste = (db.ratings[s.id] || {}).taste || null;
+      const g = db.grinds[s.id]; s.grind = g ? String(g.macro) + (g.micro || '') : null;
     }
     return shots;
   }
@@ -319,7 +321,7 @@
     if (st.min_temp && st.min_temp < 88) hints.push(`Temperature dipped to ${st.min_temp} C during the shot.`);
     return { id: +id, profile_name: shot.profile_name, timestamp: shot.timestamp, phases: shot.phases,
       samples: shot.samples.filter((x, i) => i % 2 === 0 || i === shot.samples.length - 1),
-      stats: st, hints, bean: beanView(bean), rating: db.ratings[id] || null,
+      stats: st, hints, bean: beanView(bean), rating: db.ratings[id] || null, grind: db.grinds[id] || null,
       adjustment: db.adjustments.find(a => a.shot_id === +id) || null };
   }
   async function rateShot(id, data) {
@@ -398,7 +400,9 @@ varietal, altitude, tasting_notes (comma-separated).`;
       const id = +parts[1], b = findBean(id);
       if (!b) throw new Error('Bean not found');
       if (parts.length === 2 && method === 'GET')
-        return Object.assign(beanView(b), { adjustments: db.adjustments.filter(a => a.bean_id === id).reverse() });
+        return Object.assign(beanView(b), { adjustments: db.adjustments.filter(a => a.bean_id === id).reverse(),
+          grind_log: Object.values(db.grinds).filter(g => g.bean_id === id).sort((x, y) => y.shot_id - x.shot_id)
+            .map(g => Object.assign({}, g, { taste: (db.ratings[g.shot_id] || {}).taste || null })) });
       if (parts.length === 2 && method === 'PUT') return updateBean(id, body);
       if (parts[2] === 'use') { b.active = 1; save(); return { ok: true, profile_id: await pushProfile(b, true) }; }
       if (parts[2] === 'finish') {
@@ -408,6 +412,16 @@ varietal, altitude, tasting_notes (comma-separated).`;
       }
     }
     if (p === 'shots') return listShots(+q.limit || 30);
+    if (parts[0] === 'shots' && parts[2] === 'grind') {
+      const sid = +parts[1], macro = parseInt(body.macro) || null, micro = body.micro || null;
+      if (!macro) throw new Error('Pick the macro setting');
+      db.grinds[sid] = { shot_id: sid, bean_id: body.bean_id || null, macro, micro,
+        duration: body.duration ?? null, yield: body.yield ?? null, created_at: now() };
+      const gb = body.bean_id ? findBean(body.bean_id) : null;
+      if (gb) { gb.grind_macro = macro; gb.grind_micro = micro; gb.updated_at = now(); }
+      save();
+      return { ok: true };
+    }
     if (parts[0] === 'shots') {
       if (parts.length === 2) return getShot(parts[1]);
       if (parts[2] === 'rate') return rateShot(parts[1], body);
